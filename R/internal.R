@@ -424,6 +424,15 @@ predict_rob <- function(model, .vcov = vcov(model), newdata = NULL,
 
   fit <- drop(m.mat[, piv, drop = FALSE] %*% m.coef[piv])
 
+  if (p < ncol(m.mat)) {
+    # vcov() may already omit the aliased coefficients.
+    keep <- !is.na(m.coef)
+    if (nrow(.vcov) == ncol(m.mat)) {
+      .vcov <- .vcov[keep, keep, drop = FALSE]
+    }
+    m.mat <- m.mat[, keep, drop = FALSE]
+  }
+
   if (!is.null(offset)) {
     fit <- fit + offset
   }

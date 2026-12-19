@@ -22,3 +22,17 @@ test_that("an explicit covariance matrix controls interval width", {
   expect_equal(pred$ymin, unname(expected[, "lwr"]))
   expect_equal(out$ymax - out$ymin, 2 * (base$ymax - base$ymin))
 })
+
+test_that("aliased coefficients do not invalidate confidence intervals", {
+  fit <- lm(mpg ~ wt + I(2 * wt) + hp, data = mtcars)
+  nd <- data.frame(wt = c(2, 3), hp = c(100, 150))
+  expected <- predict(fit, nd, interval = "confidence")
+  for (v in list(vcov(fit), vcov(fit, complete = FALSE))) {
+    expect_warning(
+      out <- make_predictions(fit, "wt", new_data = nd, vcov = v),
+      "rank-deficient"
+    )
+    expect_equal(out$ymin, unname(expected[, "lwr"]))
+    expect_equal(out$ymax, unname(expected[, "upr"]))
+  }
+})
