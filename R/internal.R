@@ -429,7 +429,7 @@ predict_rob <- function(model, .vcov = vcov(model), newdata = NULL,
   }
 
   # fit <- as.vector(m.mat %*% m.coef)
-  se.fit <- sqrt(diag(m.mat %*% .vcov %*% t(m.mat)))
+  se.fit <- sqrt(rowSums((m.mat %*% .vcov) * m.mat))
 
   type <- type[1]
 
