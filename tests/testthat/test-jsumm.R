@@ -191,6 +191,19 @@ if (requireNamespace("lme4")) {
     expect_output(print(s))
   })
 
+  test_that("jsumm: merMod CIs work for intercept-only fixed effects", {
+    ri <- lmer(Petal.Length ~ 1 + (1 | Species), data = iris)
+    expected <- confint(ri, parm = "beta_", method = "Wald")
+    for (exponentiate in c(FALSE, TRUE)) {
+      s <- summ(ri, confint = TRUE, exp = exponentiate, pvals = FALSE,
+                ci.width = .95, conf.method = "Wald")
+      bounds <- s$coeftable["(Intercept)", c("2.5%", "97.5%"), drop = FALSE]
+      target <- if (exponentiate) exp(expected) else expected
+      expect_equal(unname(as.matrix(bounds)), unname(target))
+      expect_output(print(s))
+    }
+  })
+
   test_that("jsumm: merMod dropping pvals works", {
     expect_is(s <- summ(mv, pvals = FALSE), "summ.merMod")
     expect_output(print(s))
