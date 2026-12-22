@@ -31,7 +31,7 @@ make_predictions(model, ...)
 \arguments{
 \item{model}{The model (e.g., \code{lm}, \code{glm}, \code{merMod}, \code{svyglm})}
 
-\item{...}{Ignored.}
+\item{...}{Additional model-specific arguments.}
 
 \item{pred}{The name of the focal predictor as a string. This is the variable
 for which, if you are plotting, you'd likely have along the x-axis (with
@@ -88,15 +88,15 @@ errors.}
 the cluster variable in the input data frame (as a string). Alternately,
 provide a vector of clusters.}
 
-\item{vcov}{Optional. You may supply the variance-covariance matrix of the
-coefficients yourself. This is useful if you are using some method for
-robust standard error calculation not supported by the \pkg{sandwich}
-package.}
+\item{vcov}{Optional coefficient covariance matrix for confidence intervals
+in the default method, even when \code{robust = FALSE}. Named rows and columns
+are matched to coefficients. Unnamed matrices must be in coefficient
+order. Aliased coefficients may be omitted. Ordinary prediction intervals
+use the model's prediction method instead.}
 
 \item{set.offset}{For models with an offset (e.g., Poisson models), sets an
-offset for the predicted values. All predicted values will have the same
-offset. By default, this is set to 1, which makes the predicted values a
-proportion. See details for more about offset support.}
+exposure value for the generated prediction grid. By default, uses the
+median exposure. With \code{new_data}, supply the exposure in each row instead.}
 
 \item{new_data}{If you would prefer to generate your own hypothetical
 (or not hypothetical) data rather than have the function make a call to
@@ -118,5 +118,9 @@ make up \code{\link[=effect_plot]{effect_plot()}} as well as \code{interactions:
 \code{make_predictions()} creates the data to be plotted and adds information
 to the original data to make it more amenable for plotting with the
 predicted data.
+}
+\details{
+For \pkg{lme4} models, use \code{add.re.variance = TRUE} to include
+between-group variation in non-bootstrap intervals. See \code{\link[=predict_merMod]{predict_merMod()}}.
 }
 \concept{plotting tools}
