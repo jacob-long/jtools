@@ -130,7 +130,13 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
 
   if (se.fit == TRUE && boot == FALSE) {
     .vcov <- as.matrix(vcov(object))
-    fit.ses <- sqrt(diag(X %*% .vcov %*% t(X)))
+    fit.var <- diag(X %*% .vcov %*% t(X))
+    if (use.re.var) {
+      # Combine variances before transforming to the response scale.
+      re_vcov <- lme4::VarCorr(object)
+      fit.var <- fit.var + sum(vapply(re_vcov, function(x) x[1], numeric(1)))
+    }
+    fit.ses <- sqrt(fit.var)
 
     if (lme4::isGLMM(object)) {
       switch(type, response = {
@@ -139,14 +145,6 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
       }, link = , terms = )
     } else {
       fit.ses <- fit.ses * abs(family(object)$mu.eta(fit))
-    }
-
-    re_vcov <- lme4::VarCorr(object)
-    # Sum each random intercept variance
-    re_variances <- sum(sapply(re_vcov, function(x) {x[1]}))
-
-    if (use.re.var == TRUE) {
-      fit.ses <- fit.ses + re_variances
     }
 
   } else if (se.fit == TRUE & boot == TRUE) {

@@ -168,11 +168,12 @@ make_predictions.default <- function(model, pred, pred.values = NULL, at = NULL,
   link_or_lm <- ifelse(get_family(model)$link == "identity",
                        yes = "response", no = "link")
   
-  # Do the predictions using built-in prediction method if robust is FALSE
-  if (robust == FALSE) {
+  # A supplied coefficient covariance applies to confidence intervals.
+  use_vcov <- !is.null(vcov) && interval && int.type[1] == "confidence"
+  if (robust == FALSE && !use_vcov) {
     predicted <- as.data.frame(predict(model, newdata = pm,
                                        se.fit = interval,
-                                       interval = int.type[1],
+                                       interval = int.type[1], level = int.width,
                                        type = link_or_lm))
   } else { # Use my custom robust predictions function
     if (is.null(vcov)) {
