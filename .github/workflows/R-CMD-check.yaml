@@ -20,7 +20,9 @@ jobs:
         config:
           - {os: macOS-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
+          # rstanarm 2.32.2 fails to compile with Eigen 5 (packetSegment).
+          # Drop this pin once the R-devel source build supports Eigen 5.
+          - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release', extra: 'RcppEigen@0.3.4.0.2'}
           - {os: ubuntu-latest,   r: 'release'}
           - {os: ubuntu-latest,   r: 'oldrel-1'}
 
@@ -41,7 +43,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: rcmdcheck
+          extra-packages: rcmdcheck ${{ matrix.config.extra }}
 
       - name: Set CRAN mirror
         run: echo "options(repos = c(CRAN='https://cloud.r-project.org/'))" > ~/.Rprofile
