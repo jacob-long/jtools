@@ -18,7 +18,6 @@ Imports:
     cli,
     generics,
     broom,
-    broom.mixed,
     ggplot2 (>= 3.4.0),
     magrittr,
     pander,
@@ -28,6 +27,7 @@ Imports:
     sandwich,
     tibble
 Suggests:
+  broom.mixed,
   boot,
   Formula,
   huxtable,
