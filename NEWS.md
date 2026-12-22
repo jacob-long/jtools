@@ -1,3 +1,17 @@
+# Development Version
+
+* `make_predictions()` and `effect_plot()` now respect `int.width` for linear
+  model intervals and use a supplied `vcov` for confidence intervals even
+  when `robust = FALSE`. Named and sparse covariance matrices, aliased
+  coefficients, and offsets using local constants are supported.
+* `predict_merMod()` now combines fixed and random variances before computing
+  standard errors, including slope variance and intercept-slope covariance
+  at each prediction. Predictions on the original data no longer count
+  random effects twice.
+* Robust and mixed-model predictions avoid constructing a covariance matrix
+  across all prediction rows. Thanks to @soodoku for the initial fixes
+  in #169, #170, and #171.
+
 # jtools 2.3.2
 
 * Internal model updates now retain weights and offsets when those arguments

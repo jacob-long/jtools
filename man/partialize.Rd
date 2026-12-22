@@ -21,7 +21,7 @@ partialize(model, ...)
 \arguments{
 \item{model}{A regression model.}
 
-\item{...}{Ignored.}
+\item{...}{Additional model-specific arguments.}
 
 \item{vars}{The variable(s) to \emph{not} adjust for, as a string (or vector of
 strings). If I want to show the effect of \code{x} adjusting for the effect of
@@ -45,10 +45,7 @@ For models with weights, these are weighted means.}
 \item{scale}{For GLMs, should the outcome variable be returned on the link
 scale or response scale? Default is \code{"response"}.}
 
-\item{set.offset}{For models with an offset (e.g., Poisson models), sets an
-offset for the predicted values. All predicted values will have the same
-offset. By default, this is set to 1, which makes the predicted values a
-proportion. See details for more about offset support.}
+\item{set.offset}{Exposure value used for models with an offset. Default is 1.}
 }
 \value{
 \code{data} plus the residualized outcome variable.
