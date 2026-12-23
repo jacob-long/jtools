@@ -380,56 +380,78 @@ test_coefs.glm <- function(x, the_vcov = NULL, df = Inf, ...) {
 
 #### robust predictions #####################################################
 
+# Only the diagonal of X V X' is needed, even for large prediction grids.
+prediction_variance <- function(X, V) {
+  rowSums((X %*% V) * X)
+}
+
+prediction_vcov <- function(V, coefs) {
+  if (length(dim(V)) != 2L) stop_wrap("vcov must be a matrix.")
+  V <- as.matrix(V)
+  keep <- !is.na(coefs)
+  if (!is.numeric(V) || ncol(V) != nrow(V) ||
+      !nrow(V) %in% c(length(coefs), sum(keep))) {
+    stop_wrap("vcov must be a square numeric matrix for all coefficients or
+              just the estimable ones.")
+  }
+
+  # Full vcov() matrices include NA rows for aliased coefficients. Match
+  # names before dropping them, since the supplied order may differ.
+  if (!is.null(rownames(V)) || !is.null(colnames(V))) {
+    expected <- if (nrow(V) == length(coefs)) names(coefs) else names(coefs)[keep]
+    if (anyDuplicated(rownames(V)) || anyDuplicated(colnames(V)) ||
+        !setequal(rownames(V), expected) || !setequal(colnames(V), expected)) {
+      stop_wrap("The row and column names of vcov must match the model
+                coefficients without duplicates.")
+    }
+    V <- V[expected, expected, drop = FALSE]
+  }
+  if (nrow(V) == length(coefs)) V <- V[keep, keep, drop = FALSE]
+  V
+}
+
+# Formula offsets are already evaluated in the new model frame. A separate
+# offset argument uses newdata first and the fitted formula's environment next.
+prediction_offset <- function(model, frame, newdata) {
+  offset <- model.offset(frame)
+  if (is.null(offset)) offset <- 0
+  extra <- getCall(model)$offset
+  if (!is.null(extra)) {
+    value <- eval(extra, newdata, environment(formula(model)))
+    omitted <- attr(frame, "na.action")
+    if (length(omitted) && length(value) == nrow(newdata)) value <- value[-omitted]
+    offset <- offset + value
+  }
+  offset
+}
+
 #' @importFrom stats vcov model.frame terms delete.response
 predict_rob <- function(model, .vcov = vcov(model), newdata = NULL,
                         se.fit = TRUE, dispersion = NULL, terms = NULL,
                         type = c("link", "response", "terms"),
                         na.action = na.pass, ...) {
 
-  if (is.null(newdata)) {newdata <- model.frame(model)}
+  if (is.null(newdata)) {
+    m.mat <- model.matrix(model)
+    offset <- model.offset(model.frame(model))
+  } else {
+    Terms <- delete.response(terms(model))
+    m <- model.frame(Terms, newdata, na.action = na.action,
+                     xlev = model$xlevels)
+    m.mat <- model.matrix(Terms, m, contrasts.arg = model$contrasts)
+    offset <- prediction_offset(model, m, newdata)
+  }
 
-  tt <- terms(model)
-  Terms <- delete.response(tt)
-  m <- model.frame(Terms, newdata, na.action = na.action,
-                   xlev = model$xlevels)
-  m.mat <- model.matrix(Terms, m, contrasts.arg = model$contrasts)
   m.coef <- coef(model)
-
-  # if (inherits(object, "survreg")) {dispersion <- 1}
-  # if (is.null(dispersion) || dispersion == 0) {
-  #   dispersion <- summary(object, dispersion = dispersion)$dispersion
-  # }
-  # residual.scale <- as.vector(sqrt(dispersion))
-  # pred <- predict.lm(object, newdata, se.fit, scale = residual.scale,
-  #                    type = ifelse(type == "link", "response", type),
-  #                    terms = terms, na.action = na.action)
-
-  offset <- rep(0, nrow(m.mat))
-  if (!is.null(off.num <- attr(tt, "offset"))) {
-    for (i in off.num) {
-      offset <- offset + eval(attr(tt, "variables")[[i + 1]], newdata)
-    }
-  }
-
-  if (!is.null(model$call$offset)) {
-    offset <- offset + eval(model$call$offset, newdata)
-  }
-  p <- model$rank
-  p1 <- seq_len(p)
-  piv <- if (p) {qr(model)$pivot[p1]}
-
-  if (p < ncol(m.mat) && !(missing(newdata) || is.null(newdata))) {
+  keep <- !is.na(m.coef)
+  if (any(!keep) && !is.null(newdata)) {
     warning("prediction from a rank-deficient fit may be misleading")
   }
 
-  fit <- drop(m.mat[, piv, drop = FALSE] %*% m.coef[piv])
-
-  if (!is.null(offset)) {
-    fit <- fit + offset
-  }
-
-  # fit <- as.vector(m.mat %*% m.coef)
-  se.fit <- sqrt(diag(m.mat %*% .vcov %*% t(m.mat)))
+  m.mat <- m.mat[, keep, drop = FALSE]
+  fit <- drop(m.mat %*% m.coef[keep])
+  if (!is.null(offset)) fit <- fit + offset
+  se.fit <- sqrt(prediction_variance(m.mat, prediction_vcov(.vcov, m.coef)))
 
   type <- type[1]
 

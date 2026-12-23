@@ -108,15 +108,9 @@ prepare_return_data <- function(model, data, return.orig.data,
 #'   scale, which will show straight lines rather than curves, use
 #'   \code{"link"}.
 #'
-#' @param vcov Optional. You may supply the variance-covariance matrix of the
-#'  coefficients yourself. This is useful if you are using some method for
-#'  robust standard error calculation not supported by the \pkg{sandwich}
-#'  package.
-#'
 #' @param set.offset For models with an offset (e.g., Poisson models), sets an
-#'   offset for the predicted values. All predicted values will have the same
-#'   offset. By default, this is set to 1, which makes the predicted values a
-#'   proportion. See details for more about offset support.
+#'   exposure value for the generated prediction grid. By default, uses the
+#'   median exposure. With `new_data`, supply the exposure in each row instead.
 #'
 #' @param robust Should robust standard errors be used to find confidence
 #'   intervals for supported models? Default is FALSE, but you should specify
@@ -141,7 +135,10 @@ prepare_return_data <- function(model, data, return.orig.data,
 #'   (or not hypothetical) data rather than have the function make a call to
 #'   [make_new_data()], you can provide it.
 #'   
-#' @param ... Ignored.
+#' @param ... Additional model-specific arguments.
+#'
+#' @details For \pkg{lme4} models, use `add.re.variance = TRUE` to include
+#'   between-group variation in non-bootstrap intervals. See [predict_merMod()].
 #'
 #' @family plotting tools
 #' @importFrom stats coef coefficients lm predict sd qnorm getCall model.offset
@@ -168,11 +165,12 @@ make_predictions.default <- function(model, pred, pred.values = NULL, at = NULL,
   link_or_lm <- ifelse(get_family(model)$link == "identity",
                        yes = "response", no = "link")
   
-  # Do the predictions using built-in prediction method if robust is FALSE
-  if (robust == FALSE) {
+  # A supplied coefficient covariance applies to confidence intervals.
+  use_vcov <- !is.null(vcov) && interval && int.type[1] == "confidence"
+  if (robust == FALSE && !use_vcov) {
     predicted <- as.data.frame(predict(model, newdata = pm,
                                        se.fit = interval,
-                                       interval = int.type[1],
+                                       interval = int.type[1], level = int.width,
                                        type = link_or_lm))
   } else { # Use my custom robust predictions function
     if (is.null(vcov)) {
@@ -333,20 +331,20 @@ make_predictions.merMod <- function(model, pred, pred.values = NULL, at = NULL,
                        yes = "response", no = "link")
   
   if (interval == TRUE && boot == FALSE && message == TRUE) {
-    msg_wrap("Confidence intervals for merMod models is an experimental
-              feature. The intervals reflect only the variance of the
-              fixed effects, not the random effects.")
+    msg_wrap("Confidence intervals for merMod models are experimental. ",
+             if (add.re.variance) "The intervals include between-group variance."
+             else "The intervals reflect only the variance of the fixed effects.")
   }
   
-  # Do the predictions using built-in prediction method if robust is FALSE
-  if (interval == FALSE && is.null(model.offset(model.frame(model)))) {
-    predicted <- as.data.frame(predict(model, newdata = pm,
-                                       type = link_or_lm,
-                                       re.form = re.form,
-                                       allow.new.levels = FALSE))
-    
-    pm[[get_response_name(model)]] <- predicted[[1]]
-    
+  if (!interval) {
+    # Use the same offset evaluation as the interval calculation.
+    predict_fun <- if (is.null(model.offset(model.frame(model)))) {
+      predict
+    } else {
+      predict_merMod
+    }
+    pm[[resp]] <- predict_fun(model, newdata = pm, type = link_or_lm,
+                              re.form = re.form, allow.new.levels = FALSE)
   } else { # Use my custom predictions function
     
     if (interactive() && boot == TRUE && progress != "none") {

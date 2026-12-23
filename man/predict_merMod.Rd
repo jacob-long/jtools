@@ -29,8 +29,10 @@ predict_merMod(
 these standard errors by default include only fixed effects variance.
 See details for more info. Default is FALSE.}
 
-\item{use.re.var}{If \code{se.fit} is TRUE, include random effects variance in
-standard errors? Default is FALSE.}
+\item{use.re.var}{For non-bootstrap standard errors, add the between-group
+variance of the random intercepts and slopes at each prediction? Default
+is FALSE. This includes all fitted random effects, regardless of \code{re.form},
+and does not include residual variance.}
 
 \item{allow.new.levels}{logical if new levels (or NA values) in
     \code{newdata} are allowed. If FALSE (default), such new values in
@@ -69,10 +71,9 @@ This function generates predictions for \code{merMod} models, but
 with the ability to get standard errors as well.
 }
 \details{
-The developers of \pkg{lme4} omit an \code{se.fit} argument for a
-reason, which is that it's not perfectly clear how best to estimate
-the variance for these models. This solution is a logical one, but perhaps
-not perfect. Bayesian models are one way to do better.
+The non-bootstrap calculation treats the estimated variance
+components as known. Variances are combined on the link scale before
+applying the delta method for response-scale standard errors.
 
 The method used here is based on the one described here:
 \url{http://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions}

@@ -11,8 +11,10 @@
 #' @param se.fit Include standard errors with the predictions? Note that
 #'  these standard errors by default include only fixed effects variance.
 #'  See details for more info. Default is FALSE.
-#' @param use.re.var If `se.fit` is TRUE, include random effects variance in
-#'  standard errors? Default is FALSE.
+#' @param use.re.var For non-bootstrap standard errors, add the between-group
+#'  variance of the random intercepts and slopes at each prediction? Default
+#'  is FALSE. This includes all fitted random effects, regardless of `re.form`,
+#'  and does not include residual variance.
 #' @param boot Use bootstrapping (via [lme4::bootMer()]) to estimate 
 #'  variance for `se.fit`? Default is FALSE
 #' @param sims If `boot` is TRUE, how many simulations should be run? Default 
@@ -24,15 +26,14 @@
 #'  systems. Progress bars are disabled (with a message) for parallel operation.
 #' @param ... When `boot` and `se.fit` are TRUE, any additional arguments are
 #'  passed to `lme4::bootMer()`.
-#' @details The developers of \pkg{lme4} omit an `se.fit` argument for a 
-#'  reason, which is that it's not perfectly clear how best to estimate 
-#'  the variance for these models. This solution is a logical one, but perhaps
-#'  not perfect. Bayesian models are one way to do better. 
+#' @details The non-bootstrap calculation treats the estimated variance
+#'  components as known. Variances are combined on the link scale before
+#'  applying the delta method for response-scale standard errors.
 #'  
 #'  The method used here is based on the one described here:
 #'  \url{http://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions}
 #' @export 
-#' @importFrom stats vcov model.frame terms delete.response na.omit
+#' @importFrom stats vcov model.frame terms delete.response
 predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
                            use.re.var = FALSE, allow.new.levels = FALSE, 
                            type = c("link", "response", "terms"), 
@@ -40,97 +41,38 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
                            boot = FALSE, sims = 100, prog.arg = "none", ...) {
 
   type <- match.arg(type, c("link", "response", "terms"))
-  if (is.null(newdata) && is.null(re.form)) {
-    ## raw predict() call, just return fitted values
-    ##   (inverse-link if appropriate)
-    if (lme4::isLMM(object) || lme4::isNLMM(object)) {
-      ## make sure we do *NOT* have NAs in fitted object
-      fit <- na.omit(fitted(object))
-    } else { ## inverse-link
-      fit <-  switch(type, response = object@resp$mu, ## == fitted(object),
-                     link = object@resp$eta)
-      if (is.null(nm <- rownames(model.frame(object)))) {
-        nm <- seq_along(fit)
-      }
-      names(fit) <- nm
-    }
-    fit.na.action <- NULL # nolint
+  X <- lme4::getME(object, "X")
+  if (is.null(newdata)) {
+    # The fitted linear predictor already includes the requested random effects.
+    fit <- predict(object, type = "link", re.form = re.form,
+                   allow.new.levels = allow.new.levels, na.action = na.pass)
+  } else {
+    Terms <- delete.response(terms(object, fixed.only = TRUE))
+    mfnew <- model.frame(Terms, newdata, na.action = na.action,
+                         xlev = stats::.getXlevels(Terms, model.frame(object)))
+    # Retain the fitted columns when the fixed effects are rank deficient.
+    X <- model.matrix(Terms, mfnew, contrasts.arg = attr(X, "contrasts"))[,
+                      colnames(X), drop = FALSE]
+    fit <- drop(X %*% lme4::fixef(object)) +
+      prediction_offset(object, mfnew, newdata)
 
-    # Need this for SEs
-    X <- lme4::getME(object, "X")
-    X.col.dropped <- attr(X, "col.dropped")
-
-    ## flow jumps to end for na.predict
-  } else { ## newdata and/or re.form
-
-    fit.na.action <- attr(object@frame, "na.action")  ## original NA action
-
-    nobs <- if (is.null(newdata)) nrow(object@frame) else nrow(newdata)
-    fit <- rep(0,nobs)
-
-    X <- lme4::getME(object, "X")
-    X.col.dropped <- attr(X, "col.dropped")
-    ## modified from predict.glm ...
-    if (is.null(newdata)) {
-      ## Use original model 'X' matrix and offset
-      ## orig. offset: will be zero if there are no matches ...
-      offset <- model.offset(model.frame(object))
-      if (is.null(offset)) offset <- 0
-    } else {  ## new data specified
-      ## evaluate new fixed effect
-      RHS <- formula(substitute(~R,
-                                list(R = RHSForm(formula(object,
-                                                         fixed.only = TRUE)))))
-      Terms <- terms(object, fixed.only = TRUE)
-      mf <- model.frame(object, fixed.only = TRUE)
-      isFac <- vapply(mf, is.factor, FUN.VALUE = TRUE)
-      ## ignore response variable
-      isFac[attr(Terms,"response")] <- FALSE
-      orig_levs <- if (length(isFac) == 0) NULL else lapply(mf[isFac], levels)
-
-      mfnew <- suppressWarnings(
-        model.frame(delete.response(Terms), newdata,
-                    na.action = na.action, xlev = orig_levs))
-
-      X <- model.matrix(RHS, data = mfnew,
-                        contrasts.arg = attr(X,"contrasts"))
-      ## hack to remove unused interaction levels?
-      ## X <- X[,colnames(X0)] 
-
-      offset <- 0 # rep(0, nrow(X)) 
-      tt <- terms(object)
-      if (!is.null(off.num <- attr(tt, "offset"))) {
-        for (i in off.num)
-          offset <- offset + eval(attr(tt,"variables")[[i + 1]], newdata)
-      }
-      fit.na.action <- attr(mfnew, "na.action")
-      ## only need to drop if new data specified ...
-      if (is.numeric(X.col.dropped) && length(X.col.dropped) > 0) {
-        X <- X[, -X.col.dropped, drop = FALSE]
-      }
-
-      fit <- drop(X %*% lme4::fixef(object))
-      fit <- fit + offset
-
+    if (!noReForm(re.form)) {
+      if (is.null(re.form)) re.form <- reOnly(formula(object))
+      newRE <- mkNewReTrms(object, newdata, re.form, na.action = na.action,
+                           allow.new.levels = allow.new.levels)
+      fit <- fit + drop(methods::as(newRE$b %*% newRE$Zt, "matrix"))
     }
 
-  }  ## newdata/newparams/re.form
-
-  # Need to add random effects before potentially transforming
-  # to response scale
-  if (!noReForm(re.form)) {
-    if (is.null(re.form))
-      re.form <- reOnly(formula(object)) # RE formula only
-    rfd <- if (is.null(newdata)) {object@frame} else {newdata}
-    newRE <- mkNewReTrms(object, rfd, re.form, na.action = na.action,
-                         allow.new.levels = allow.new.levels)
-    REvals <- base::drop(methods::as(newRE$b %*% newRE$Zt, "matrix"))
-    fit <- fit + REvals
+    omitted <- attr(mfnew, "na.action")
+    if (length(omitted)) newdata <- newdata[-omitted, , drop = FALSE]
   }
 
   if (se.fit == TRUE && boot == FALSE) {
-    .vcov <- as.matrix(vcov(object))
-    fit.ses <- sqrt(diag(X %*% .vcov %*% t(X)))
+    fit.var <- prediction_variance(X, as.matrix(vcov(object)))
+    if (use.re.var) {
+      fit.var <- fit.var + random_effect_variance(object, newdata)
+    }
+    fit.ses <- sqrt(fit.var)
 
     if (lme4::isGLMM(object)) {
       switch(type, response = {
@@ -139,14 +81,6 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
       }, link = , terms = )
     } else {
       fit.ses <- fit.ses * abs(family(object)$mu.eta(fit))
-    }
-
-    re_vcov <- lme4::VarCorr(object)
-    # Sum each random intercept variance
-    re_variances <- sum(sapply(re_vcov, function(x) {x[1]}))
-
-    if (use.re.var == TRUE) {
-      fit.ses <- fit.ses + re_variances
     }
 
   } else if (se.fit == TRUE & boot == TRUE) {
@@ -180,6 +114,46 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
   } else {
     return(fit)
   }
+}
+
+# Build each random-slope design without requiring grouping labels for
+# population-level predictions. lme4 can reorder blocks and repeat groups.
+random_effect_variance <- function(object, newdata) {
+  V <- lme4::VarCorr(object)
+  cnms <- lme4::getME(object, "cnms")
+  if (all(vapply(cnms, identical, logical(1), "(Intercept)"))) {
+    return(sum(vapply(V, function(v) v[1, 1], numeric(1))))
+  }
+
+  frame <- model.frame(object)
+  full <- terms(frame)
+  used <- rep(FALSE, length(V))
+  total <- 0
+  for (bar in reformulas::findbars(formula(object))) {
+    tt <- terms(as.formula(call("~", bar[[2]]), env = environment(formula(object))))
+    if (is.null(newdata)) {
+      Z <- model.matrix(tt, frame)
+    } else {
+      # Reuse fitted transformations, e.g. the centering in scale(x).
+      idx <- match(as.list(attr(tt, "variables")), as.list(attr(full, "variables")))
+      if (!is.null(attr(full, "predvars")) && !anyNA(idx)) {
+        attr(tt, "predvars") <- attr(full, "predvars")[idx]
+      }
+      levs <- stats::.getXlevels(tt, frame)
+      mf <- model.frame(tt, newdata, na.action = na.pass, xlev = levs)
+      contr <- if (length(levs)) attr(model.matrix(tt, frame), "contrasts")
+      Z <- model.matrix(tt, mf, contrasts.arg = contr)
+    }
+    i <- which(!used & names(cnms) == safeDeparse(bar[[3]]) &
+               vapply(cnms, identical, logical(1), colnames(Z)))[1]
+    if (is.na(i)) {
+      stop_wrap("Could not match random effect ", safeDeparse(bar),
+                " to its fitted covariance matrix.")
+    }
+    used[i] <- TRUE
+    total <- total + prediction_variance(Z, V[[i]])
+  }
+  total
 }
 
 ### Copied lme4 ###############################################################
@@ -225,10 +199,16 @@ mkNewReTrms <- function(object, newdata, re.form = NULL, na.action = na.pass,
     else {
       newdata.NA <- newdata
       if (!is.null(fixed.na.action <- attr(mfnew, "na.action"))) {
-        newdata.NA <- newdata.NA[-fixed.na.action, ]
+        newdata.NA <- newdata.NA[-fixed.na.action, , drop = FALSE]
       }
       tt <- delete.response(terms(object, random.only = TRUE))
-      rfd <- model.frame(tt, newdata.NA, na.action = na.pass)
+      # Preserve slope contrasts even for a single row. Group labels, unlike
+      # slope levels, can be new when allow.new.levels is TRUE.
+      levs <- stats::.getXlevels(tt, model.frame(object))
+      groups <- unlist(lapply(reformulas::findbars(formula(object)),
+                              function(bar) all.vars(bar[[3]])))
+      rfd <- model.frame(tt, newdata.NA, na.action = na.pass,
+                         xlev = levs[!names(levs) %in% groups])
       if (!is.null(fixed.na.action))
         attr(rfd, "na.action") <- fixed.na.action
     }
@@ -283,11 +263,4 @@ levelfun <- function(x, nl.n, allow.new.levels = FALSE) {
     x <- x[r.inn, , drop = FALSE]
   }
   return(x)
-}
-
-RHSForm <- function (form, as.form = FALSE) {
-  rhsf <- form[[length(form)]]
-  if (as.form)
-    reformulate(deparse(rhsf))
-  else rhsf
 }

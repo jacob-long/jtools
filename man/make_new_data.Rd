@@ -45,7 +45,8 @@ For models with weights, these are weighted means.}
 
 \item{set.offset}{If the model has an offset, the value to use for the offset
 variable. Default is NULL, in which case the median of the offset variable
-is used.}
+is used. With multiple offset variables, use \code{at} to specify all but
+one before supplying \code{set.offset}.}
 
 \item{num.preds}{The number of predictions to generate. Default is 100.
 Ignored if \code{pred.values} is not \code{NULL}.}
