@@ -66,6 +66,7 @@ partialize <- function(model, ...) {
 #'   from the model or the global environment.
 #' @param scale For GLMs, should the outcome variable be returned on the link
 #'   scale or response scale? Default is `"response"`.
+#' @param set.offset Exposure value used for models with an offset. Default is 1.
 #' @inheritParams make_predictions
 #' @return `data` plus the residualized outcome variable.
 #' @details 

@@ -113,10 +113,11 @@ errors.}
 the cluster variable in the input data frame (as a string). Alternately,
 provide a vector of clusters.}
 
-\item{vcov}{Optional. You may supply the variance-covariance matrix of the
-coefficients yourself. This is useful if you are using some method for
-robust standard error calculation not supported by the \pkg{sandwich}
-package.}
+\item{vcov}{Optional coefficient covariance matrix for confidence intervals
+in the default method, even when \code{robust = FALSE}. Named rows and columns
+are matched to coefficients. Unnamed matrices must be in coefficient
+order. Aliased coefficients may be omitted. Ordinary prediction intervals
+use the model's prediction method instead.}
 
 \item{set.offset}{For models with an offset (e.g., Poisson models), sets an
 offset for the predicted values. All predicted values will have the same
@@ -249,9 +250,10 @@ This function supports nonlinear and generalized linear models and by
 default will plot them on
 their original scale (\code{outcome.scale = "response"}).
 
-While mixed effects models from \code{lme4} are supported, only the fixed
-effects are plotted. \code{lme4} does not provide confidence intervals,
-so they are not supported with this function either.
+For \pkg{lme4} models, predictions and intervals use only the fixed
+effects by default. With \code{interval = TRUE}, use \code{add.re.variance = TRUE}
+to include between-group variation in non-bootstrap intervals.
+See \code{\link[=predict_merMod]{predict_merMod()}} for details.
 
 Note: to use transformed predictors, e.g., \code{log(x)}, or polynomials,
 e.g., \code{poly(x, 2)}, provide the raw variable name (\code{x}) to the \verb{pred =}

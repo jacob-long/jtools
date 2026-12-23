@@ -25,7 +25,8 @@
 #'   For models with weights, these are weighted means.
 #' @param set.offset If the model has an offset, the value to use for the offset
 #'   variable. Default is NULL, in which case the median of the offset variable
-#'   is used.
+#'   is used. With multiple offset variables, use `at` to specify all but
+#'   one before supplying `set.offset`.
 #' @param num.preds The number of predictions to generate. Default is 100. 
 #'   Ignored if `pred.values` is not `NULL`.
 #' @param ... Extra arguments passed to `get_formula()`
@@ -125,32 +126,25 @@ make_new_data <- function(model, pred, pred.values = NULL, at = NULL,
 #' @family model_utils
 #' @export 
 get_offset_name <- function(model) {
-  
-  if (!is.null(model.offset(model.frame(model)))) {
-  
-    # subset gives bare name
-    offname <-
-      as.character(getCall(model)$offset)[length(getCall(model)$offset)]
-    # Sometimes it's character(0)
-    if (length(offname) == 0) {
-      offname <- NULL
-    } else {
-      offname <- all.vars(as.formula(paste("~", offname)))
-    }
-    
-    if (is.null(offname)) {
-      index <- attr(terms(model), "offset")
-      offname <- all.vars(terms(model))[index]
-    }
-    
-  } else {
-    
-    offname <- NULL
-    
+  if (is.null(model.offset(model.frame(model)))) return(NULL)
+
+  # Offset indices refer to expressions in the terms object, not positions
+  # among the individual variable names (e.g. for a two-column response).
+  tt <- terms(model)
+  exprs <- as.list(attr(tt, "variables"))[attr(tt, "offset") + 1L]
+  vars <- unique(c(unlist(lapply(exprs, all.vars)), all.vars(getCall(model)$offset)))
+  if (!length(vars)) return(NULL)
+  if (length(vars) > 1L) {
+    # A scale factor in log(exposure / units) can be a local constant.
+    env <- environment(formula(model))
+    data <- getCall(model)$data
+    if (is.symbol(data)) data <- get0(as.character(data), envir = env)
+    columns <- intersect(vars, names(data))
+    constants <- vapply(vars, function(x) length(get0(x, envir = env)) == 1L,
+                        logical(1))
+    vars <- vars[!constants | vars %in% columns]
   }
-  
-  return(offname)
-  
+  if (length(vars)) vars else NULL
 }
 
 #' @rdname model_utils
@@ -216,7 +210,7 @@ get_weights <- function(model, data) {
 #' 
 #' * `get_data()`: The data used to fit the model.
 #' * `get_response_name()`: The name of the response variable.
-#' * `get_offset_name()`: The name of the offset variable.
+#' * `get_offset_name()`: The names of the offset variables, or `NULL`.
 #' * `get_weights()`: A list with `weights_name`, the name of the weighting
 #'  variable, and `weights`, the weights themselves (or all 1 when there are
 #'  no weights).
@@ -490,14 +484,19 @@ get_control_values <- function(model, data, preds, at, center, design = NULL,
     }
   }
 
-  if (!is.null(offname)) {
+  offname <- setdiff(offname, c(preds, names(at)))
+  if (length(offname) > 1L && !is.null(set.offset)) {
+    stop_wrap("Multiple offset variables. Set all but one with 'at' or
+              supply 'new_data' to make_predictions().")
+  }
+  for (name in offname) {
     if (is.null(set.offset)) {
-      offset.num <- median(data[[offname]])
+      offset.num <- median(data[[name]])
     } else {
       offset.num <- set.offset
     }
     
-    controls[[offname]] <- offset.num
+    controls[[name]] <- offset.num
     msg <- paste("Outcome is based on a total of", offset.num, "exposures")
     message(msg)
   }
