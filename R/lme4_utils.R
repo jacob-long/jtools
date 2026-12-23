@@ -130,11 +130,10 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
 
   if (se.fit == TRUE && boot == FALSE) {
     .vcov <- as.matrix(vcov(object))
-    fit.var <- diag(X %*% .vcov %*% t(X))
+    fit.var <- rowSums((X %*% .vcov) * X)
     if (use.re.var) {
       # Combine variances before transforming to the response scale.
-      re_vcov <- lme4::VarCorr(object)
-      fit.var <- fit.var + sum(vapply(re_vcov, function(x) x[1], numeric(1)))
+      fit.var <- fit.var + random_variance(object, newdata, X)
     }
     fit.ses <- sqrt(fit.var)
 
@@ -178,6 +177,54 @@ predict_merMod <- function(object, newdata = NULL, se.fit = FALSE,
   } else {
     return(fit)
   }
+}
+
+# Each row contributes z V z' for each random-effect term. Group labels
+# select the fitted effects but do not affect their population variance.
+random_variance <- function(object, newdata, X) {
+  variance <- numeric(nrow(X))
+  design <- X
+  if (!"(Intercept)" %in% colnames(X)) {
+    design <- cbind("(Intercept)" = 1, X)
+  }
+  matrices <- NULL
+  for (V in lme4::VarCorr(object)) {
+    cols <- colnames(V)
+    if (!all(cols %in% colnames(design))) {
+      # A random slope need not have a corresponding fixed effect.
+      if (is.null(matrices)) {
+        matrices <- random_designs(object, newdata, rownames(X))
+      }
+      matches <- vapply(matrices, function(z) all(cols %in% colnames(z)),
+                        logical(1))
+      if (!any(matches)) stop("Cannot match random slopes to prediction data.")
+      z <- matrices[[which(matches)[1]]][, cols, drop = FALSE]
+    } else {
+      z <- design[, cols, drop = FALSE]
+    }
+    variance <- variance + rowSums((z %*% V) * z)
+  }
+  variance
+}
+
+random_designs <- function(object, newdata, rows) {
+  if (is.null(newdata)) return(lme4::getME(object, "mmList"))
+  bars <- reformulas::findbars(formula(object))
+  training <- model.frame(object)
+  tt <- terms(object, random.only = TRUE)
+  lapply(bars, function(bar) {
+    f <- as.formula(call("~", bar[[2]]), env = environment(formula(object)))
+    # Keep fitted transformations such as scale() when predicting one row.
+    f <- terms(f)
+    idx <- match(as.list(attr(f, "variables")), as.list(attr(tt, "variables")))
+    if (!is.null(attr(tt, "predvars")) && !anyNA(idx)) {
+      attr(f, "predvars") <- as.call(as.list(attr(tt, "predvars"))[idx])
+    }
+    vars <- intersect(all.vars(f), names(training))
+    levels <- lapply(training[vars], levels)
+    mf <- model.frame(f, newdata, xlev = levels, na.action = na.pass)
+    model.matrix(f, mf)[rows, , drop = FALSE]
+  })
 }
 
 ### Copied lme4 ###############################################################
