@@ -1915,7 +1915,7 @@ summ.merMod <- function(
   if (exp == TRUE) {
     the_cis <- confint(model, parm = "beta_", method = conf.method[1],
                        level = ci.width)
-    the_cis <- the_cis[rownames(the_sum$coefficients),]
+    the_cis <- the_cis[rownames(the_sum$coefficients), , drop = FALSE]
     ecoefs <- exp(coefs)
     lci <- exp(the_cis[,1])
     uci <- exp(the_cis[,2])
@@ -1926,7 +1926,7 @@ summ.merMod <- function(
   } else if (exp == FALSE && confint == TRUE) {
     the_cis <- confint(model, parm = "beta_", method = conf.method[1],
                        level = ci.width)
-    the_cis <- the_cis[rownames(the_sum$coefficients),]
+    the_cis <- the_cis[rownames(the_sum$coefficients), , drop = FALSE]
     lci <- the_cis[,1]
     uci <- the_cis[,2]
     cis <- list(lci, uci)
