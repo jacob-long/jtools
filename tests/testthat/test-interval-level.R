@@ -104,3 +104,16 @@ test_that("custom covariance preserves formula and argument offsets", {
                                         set.offset = 1, at = list(drat = 3)))
   expect_true(all(grid$drat == 3 & grid$exposure == 1))
 })
+
+test_that("supplied covariances respect offsets defined inside a function", {
+  fit_models <- function() {
+    multiplier <- 2
+    list(lm(mpg ~ wt + offset(log(hp * multiplier)), data = mtcars),
+         glm(mpg ~ wt, data = mtcars, offset = log(hp * multiplier)))
+  }
+  nd <- data.frame(wt = c(2, 3), hp = c(90, 110))
+  for (fit in fit_models()) {
+    out <- make_predictions(fit, "wt", new_data = nd, vcov = vcov(fit))
+    expect_equal(out$mpg, unname(predict(fit, nd)))
+  }
+})
