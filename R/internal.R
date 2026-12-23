@@ -407,12 +407,12 @@ predict_rob <- function(model, .vcov = vcov(model), newdata = NULL,
   offset <- rep(0, nrow(m.mat))
   if (!is.null(off.num <- attr(tt, "offset"))) {
     for (i in off.num) {
-      offset <- offset + eval(attr(tt, "variables")[[i + 1]], newdata)
+      offset <- offset + eval(attr(tt, "variables")[[i + 1]], newdata, environment(tt))
     }
   }
 
   if (!is.null(model$call$offset)) {
-    offset <- offset + eval(model$call$offset, newdata)
+    offset <- offset + eval(model$call$offset, newdata, environment(tt))
   }
   p <- model$rank
   p1 <- seq_len(p)
