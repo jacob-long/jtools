@@ -2,6 +2,8 @@
 
 ## jtools 2.3.2
 
+CRAN release: 2026-11-06
+
 - Internal model updates now retain weights and offsets when those
   arguments are omitted; explicit `NULL` still removes them.
 - Formula helpers no longer fail because of a stray debugging flag.

@@ -56,5 +56,5 @@ data(mtcars)
 fit <- lm(mpg ~ cyl, data = mtcars)
 get_formula(fit)
 #> mpg ~ cyl
-#> <environment: 0x55926158cb98>
+#> <environment: 0x5562ea7c2a10>
 ```
