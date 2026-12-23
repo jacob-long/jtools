@@ -163,6 +163,7 @@ to take advantage of the standardization and robust standard error features
 have a \code{\link[broom:reexports]{broom::tidy()}} method defined in the broom package, but of course
 lacks any additional features like robust standard errors. To get a mix
 of the two, you can pass \code{summ} objects to \code{plot_coefs} too.
+For mixed models fitted with \pkg{lme4}, install \pkg{broom.mixed}.
 
 For \code{coefs}, if you provide a named vector of coefficients, then
 the plot will refer to the selected coefficients by the names of the

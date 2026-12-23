@@ -69,6 +69,8 @@ to do the table formatting. This is particularly useful for putting
 the results of multiple models into a single table.
 }
 \details{
+Exporting mixed models fitted with \pkg{lme4} requires \pkg{broom.mixed}.
+
 There are many optional parameters not documented above. Any
 argument that you would want to pass to \code{\link[=summ]{summ()}}, for instance,
 will be used. Of particular interest may be the robust and scale

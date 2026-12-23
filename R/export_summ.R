@@ -43,6 +43,8 @@
 #'
 #' @details
 #'
+#'   Exporting mixed models fitted with \pkg{lme4} requires \pkg{broom.mixed}.
+#'
 #'   There are many optional parameters not documented above. Any
 #'   argument that you would want to pass to [summ()], for instance,
 #'   will be used. Of particular interest may be the robust and scale
@@ -470,6 +472,7 @@ tidy.summ <- function(x, conf.int = FALSE, conf.level = .95, ...) {
 
 tidy.summ.merMod <- function(x, conf.int = FALSE, conf.level = .95, ...) {
 
+  check_broom_mixed()
   base <- generics::tidy(x$model, conf.int = conf.int,
                          conf.level = conf.level, ...)
   
@@ -635,6 +638,7 @@ glance.summ.svyglm <- function(x, ...) {
 
 glance.summ.merMod <- function(x, ...) {
 
+  check_broom_mixed()
   base <- generics::glance(x$model)
   if (lme4::isLMM(x$model)) {base$p.value <- NA}
   # Get attributes

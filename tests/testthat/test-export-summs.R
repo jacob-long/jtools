@@ -112,7 +112,7 @@ if (requireNamespace("survey")) {
   })
 }
 
-if (requireNamespace("lme4")) {
+if (requireNamespace("lme4") && requireNamespace("broom.mixed", quietly = TRUE)) {
   test_that("Export doesn't fail with merMod", {
     expect_is(export_summs(mv), "huxtable")
   })
@@ -208,7 +208,7 @@ if (requireNamespace("survey")) {
   })
 }
 
-if (requireNamespace("lme4")) {
+if (requireNamespace("lme4") && requireNamespace("broom.mixed", quietly = TRUE)) {
   test_that("plot_summs works with lmer", {
     p <- plot_summs(mv)
     expect_doppelganger("lmer", p)
@@ -289,7 +289,7 @@ test_that("plot.distributions works", {
   expect_doppelganger("pc-lm2-dists-inner-ci-scale", p)
 })
 
-if (requireNamespace("brms")) {
+if (requireNamespace("brms") && requireNamespace("broom.mixed", quietly = TRUE)) {
   bfit1 <- readRDS("brmfit.rds")
   mvfit <- readRDS("mvfit.rds")
   test_that("plot_coefs works with brms", {

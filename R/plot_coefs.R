@@ -79,6 +79,7 @@
 #'   have a [broom::tidy()] method defined in the broom package, but of course
 #'   lacks any additional features like robust standard errors. To get a mix
 #'   of the two, you can pass `summ` objects to `plot_coefs` too.
+#'   For mixed models fitted with \pkg{lme4}, install \pkg{broom.mixed}.
 #'
 #'   For \code{coefs}, if you provide a named vector of coefficients, then
 #'   the plot will refer to the selected coefficients by the names of the
@@ -207,7 +208,7 @@ plot_coefs <- function(..., ci_level = .95, inner_ci_level = NULL,
     if (all(nchar(names(dots))) > 0) {
       # if all args named, need to figure out which are models
       models <- !is.na(sapply(dots, function(x) {
-        out <- find_S3_class("tidy", x, package = "generics")
+        out <- plot_tidy_class(x)
         if (out %in% c("list", "character", "logical", "numeric", "default")) {
           out <- NA
         }
@@ -433,6 +434,20 @@ plot_coefs <- function(..., ci_level = .95, inner_ci_level = NULL,
   
 }
 
+# Method discovery happens before tidy() dispatch, including for named models.
+plot_tidy_class <- function(x) {
+  if (inherits(x, c("merMod", "brmsfit", "glmmTMB", "lme", "stanreg"))) {
+    check_broom_mixed()
+  }
+  method <- find_S3_class("tidy", x, package = "generics")
+  if (is.object(x) && identical(method, "default") &&
+      !"broom.mixed" %in% loadedNamespaces() &&
+      requireNamespace("broom.mixed", quietly = TRUE)) {
+    method <- find_S3_class("tidy", x, package = "generics")
+  }
+  method
+}
+
 make_tidies <- function(mods, ex_args, ci_level, model.names, omit.coefs,
                         coefs, resp = NULL, dpar = NULL, coefs.match = NULL) {
   
@@ -484,7 +499,7 @@ make_tidies <- function(mods, ex_args, ci_level, model.names, omit.coefs,
   for (i in seq_along(mods)) {
 
     nse <- asNamespace("generics")
-    method_stub <- find_S3_class("tidy", mods[[i]], package = "generics")
+    method_stub <- plot_tidy_class(mods[[i]])
     the_method <- utils::getS3method("tidy", method_stub, envir = nse)
 
     if (!is.null(ex_args)) {

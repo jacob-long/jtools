@@ -467,5 +467,12 @@ predict_rob <- function(model, .vcov = vcov(model), newdata = NULL,
 #' @import broom
 NULL
 
-#' @import broom.mixed
-NULL
+# Register mixed-model methods only when needed. Preserve the load error
+# when broom.mixed is installed but one of its dependencies is unavailable.
+check_broom_mixed <- function() {
+  tryCatch(loadNamespace("broom.mixed"), error = function(e) {
+    stop_wrap("Could not load broom.mixed for mixed-model tidying: ",
+              conditionMessage(e))
+  })
+  invisible(NULL)
+}
