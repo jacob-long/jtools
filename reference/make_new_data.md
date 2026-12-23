@@ -65,7 +65,8 @@ make_new_data(
 
   If the model has an offset, the value to use for the offset variable.
   Default is NULL, in which case the median of the offset variable is
-  used.
+  used. With multiple offset variables, use `at` to specify all but one
+  before supplying `set.offset`.
 
 - num.preds:
 

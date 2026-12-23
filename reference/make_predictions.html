@@ -92,7 +92,7 @@ predicted data.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Ignored.</p></dd>
+<dd><p>Additional model-specific arguments.</p></dd>
 
 
 <dt id="arg-pred">pred<a class="anchor" aria-label="anchor" href="#arg-pred"></a></dt>
@@ -173,17 +173,17 @@ provide a vector of clusters.</p></dd>
 
 
 <dt id="arg-vcov">vcov<a class="anchor" aria-label="anchor" href="#arg-vcov"></a></dt>
-<dd><p>Optional. You may supply the variance-covariance matrix of the
-coefficients yourself. This is useful if you are using some method for
-robust standard error calculation not supported by the <span class="pkg">sandwich</span>
-package.</p></dd>
+<dd><p>Optional coefficient covariance matrix for confidence intervals
+in the default method, even when <code>robust = FALSE</code>. Named rows and columns
+are matched to coefficients. Unnamed matrices must be in coefficient
+order. Aliased coefficients may be omitted. Ordinary prediction intervals
+use the model's prediction method instead.</p></dd>
 
 
 <dt id="arg-set-offset">set.offset<a class="anchor" aria-label="anchor" href="#arg-set-offset"></a></dt>
 <dd><p>For models with an offset (e.g., Poisson models), sets an
-offset for the predicted values. All predicted values will have the same
-offset. By default, this is set to 1, which makes the predicted values a
-proportion. See details for more about offset support.</p></dd>
+exposure value for the generated prediction grid. By default, uses the
+median exposure. With <code>new_data</code>, supply the exposure in each row instead.</p></dd>
 
 
 <dt id="arg-new-data">new_data<a class="anchor" aria-label="anchor" href="#arg-new-data"></a></dt>
@@ -205,6 +205,11 @@ dependent variable be replaced with the partial residual? This makes a
 call to <code><a href="partialize.html">partialize()</a></code>, where you can find more details.</p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For <span class="pkg">lme4</span> models, use <code>add.re.variance = TRUE</code> to include
+between-group variation in non-bootstrap intervals. See <code><a href="predict_merMod.html">predict_merMod()</a></code>.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

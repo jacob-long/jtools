@@ -144,10 +144,11 @@ effect_plot(
 
 - vcov:
 
-  Optional. You may supply the variance-covariance matrix of the
-  coefficients yourself. This is useful if you are using some method for
-  robust standard error calculation not supported by the sandwich
-  package.
+  Optional coefficient covariance matrix for confidence intervals in the
+  default method, even when `robust = FALSE`. Named rows and columns are
+  matched to coefficients. Unnamed matrices must be in coefficient
+  order. Aliased coefficients may be omitted. Ordinary prediction
+  intervals use the model's prediction method instead.
 
 - set.offset:
 
@@ -319,9 +320,10 @@ This function supports nonlinear and generalized linear models and by
 default will plot them on their original scale
 (`outcome.scale = "response"`).
 
-While mixed effects models from `lme4` are supported, only the fixed
-effects are plotted. `lme4` does not provide confidence intervals, so
-they are not supported with this function either.
+For lme4 models, predictions and intervals use only the fixed effects by
+default. With `interval = TRUE`, use `add.re.variance = TRUE` to include
+between-group variation in non-bootstrap intervals. See
+[`predict_merMod()`](predict_merMod.md) for details.
 
 Note: to use transformed predictors, e.g., `log(x)`, or polynomials,
 e.g., `poly(x, 2)`, provide the raw variable name (`x`) to the `pred =`

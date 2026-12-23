@@ -43,7 +43,7 @@ make_predictions(
 
 - ...:
 
-  Ignored.
+  Additional model-specific arguments.
 
 - pred:
 
@@ -124,17 +124,17 @@ make_predictions(
 
 - vcov:
 
-  Optional. You may supply the variance-covariance matrix of the
-  coefficients yourself. This is useful if you are using some method for
-  robust standard error calculation not supported by the sandwich
-  package.
+  Optional coefficient covariance matrix for confidence intervals in the
+  default method, even when `robust = FALSE`. Named rows and columns are
+  matched to coefficients. Unnamed matrices must be in coefficient
+  order. Aliased coefficients may be omitted. Ordinary prediction
+  intervals use the model's prediction method instead.
 
 - set.offset:
 
-  For models with an offset (e.g., Poisson models), sets an offset for
-  the predicted values. All predicted values will have the same offset.
-  By default, this is set to 1, which makes the predicted values a
-  proportion. See details for more about offset support.
+  For models with an offset (e.g., Poisson models), sets an exposure
+  value for the generated prediction grid. By default, uses the median
+  exposure. With `new_data`, supply the exposure in each row instead.
 
 - new_data:
 
@@ -154,3 +154,9 @@ make_predictions(
   If `return.orig.data` is TRUE, should the observed dependent variable
   be replaced with the partial residual? This makes a call to
   [`partialize()`](partialize.md), where you can find more details.
+
+## Details
+
+For lme4 models, use `add.re.variance = TRUE` to include between-group
+variation in non-bootstrap intervals. See
+[`predict_merMod()`](predict_merMod.md).

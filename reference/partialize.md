@@ -31,7 +31,7 @@ partialize(
 
 - ...:
 
-  Ignored.
+  Additional model-specific arguments.
 
 - vars:
 
@@ -67,10 +67,7 @@ partialize(
 
 - set.offset:
 
-  For models with an offset (e.g., Poisson models), sets an offset for
-  the predicted values. All predicted values will have the same offset.
-  By default, this is set to 1, which makes the predicted values a
-  proportion. See details for more about offset support.
+  Exposure value used for models with an offset. Default is 1.
 
 ## Value
 

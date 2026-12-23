@@ -82,8 +82,10 @@ See details for more info. Default is FALSE.</p></dd>
 
 
 <dt id="arg-use-re-var">use.re.var<a class="anchor" aria-label="anchor" href="#arg-use-re-var"></a></dt>
-<dd><p>If <code>se.fit</code> is TRUE, include random effects variance in
-standard errors? Default is FALSE.</p></dd>
+<dd><p>For non-bootstrap standard errors, add the between-group
+variance of the random intercepts and slopes at each prediction? Default
+is FALSE. This includes all fitted random effects, regardless of <code>re.form</code>,
+and does not include residual variance.</p></dd>
 
 
 <dt id="arg-allow-new-levels">allow.new.levels<a class="anchor" aria-label="anchor" href="#arg-allow-new-levels"></a></dt>
@@ -136,10 +138,9 @@ passed to <code><a href="https://rdrr.io/pkg/lme4/man/bootMer.html" class="exter
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The developers of <span class="pkg">lme4</span> omit an <code>se.fit</code> argument for a
-reason, which is that it's not perfectly clear how best to estimate
-the variance for these models. This solution is a logical one, but perhaps
-not perfect. Bayesian models are one way to do better.</p>
+    <p>The non-bootstrap calculation treats the estimated variance
+components as known. Variances are combined on the link scale before
+applying the delta method for response-scale standard errors.</p>
 <p>The method used here is based on the one described here:
 <a href="http://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions" class="external-link">http://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions</a></p>
     </div>

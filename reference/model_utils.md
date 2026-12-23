@@ -47,7 +47,7 @@ get_response_name(model, ...)
 
 - `get_response_name()`: The name of the response variable.
 
-- `get_offset_name()`: The name of the offset variable.
+- `get_offset_name()`: The names of the offset variables, or `NULL`.
 
 - `get_weights()`: A list with `weights_name`, the name of the weighting
   variable, and `weights`, the weights themselves (or all 1 when there

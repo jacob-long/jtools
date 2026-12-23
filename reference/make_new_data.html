@@ -110,7 +110,8 @@ For models with weights, these are weighted means.</p></dd>
 <dt id="arg-set-offset">set.offset<a class="anchor" aria-label="anchor" href="#arg-set-offset"></a></dt>
 <dd><p>If the model has an offset, the value to use for the offset
 variable. Default is NULL, in which case the median of the offset variable
-is used.</p></dd>
+is used. With multiple offset variables, use <code>at</code> to specify all but
+one before supplying <code>set.offset</code>.</p></dd>
 
 
 <dt id="arg-num-preds">num.preds<a class="anchor" aria-label="anchor" href="#arg-num-preds"></a></dt>

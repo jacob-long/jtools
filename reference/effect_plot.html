@@ -186,10 +186,11 @@ provide a vector of clusters.</p></dd>
 
 
 <dt id="arg-vcov">vcov<a class="anchor" aria-label="anchor" href="#arg-vcov"></a></dt>
-<dd><p>Optional. You may supply the variance-covariance matrix of the
-coefficients yourself. This is useful if you are using some method for
-robust standard error calculation not supported by the <span class="pkg">sandwich</span>
-package.</p></dd>
+<dd><p>Optional coefficient covariance matrix for confidence intervals
+in the default method, even when <code>robust = FALSE</code>. Named rows and columns
+are matched to coefficients. Unnamed matrices must be in coefficient
+order. Aliased coefficients may be omitted. Ordinary prediction intervals
+use the model's prediction method instead.</p></dd>
 
 
 <dt id="arg-set-offset">set.offset<a class="anchor" aria-label="anchor" href="#arg-set-offset"></a></dt>
@@ -358,9 +359,10 @@ models.</p>
 <p>This function supports nonlinear and generalized linear models and by
 default will plot them on
 their original scale (<code>outcome.scale = "response"</code>).</p>
-<p>While mixed effects models from <code>lme4</code> are supported, only the fixed
-effects are plotted. <code>lme4</code> does not provide confidence intervals,
-so they are not supported with this function either.</p>
+<p>For <span class="pkg">lme4</span> models, predictions and intervals use only the fixed
+effects by default. With <code>interval = TRUE</code>, use <code>add.re.variance = TRUE</code>
+to include between-group variation in non-bootstrap intervals.
+See <code><a href="predict_merMod.html">predict_merMod()</a></code> for details.</p>
 <p>Note: to use transformed predictors, e.g., <code>log(x)</code>, or polynomials,
 e.g., <code>poly(x, 2)</code>, provide the raw variable name (<code>x</code>) to the <code>pred =</code>
 argument. You will need to input the data frame used to fit the model with

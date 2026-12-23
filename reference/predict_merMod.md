@@ -40,8 +40,10 @@ predict_merMod(
 
 - use.re.var:
 
-  If `se.fit` is TRUE, include random effects variance in standard
-  errors? Default is FALSE.
+  For non-bootstrap standard errors, add the between-group variance of
+  the random intercepts and slopes at each prediction? Default is FALSE.
+  This includes all fitted random effects, regardless of `re.form`, and
+  does not include residual variance.
 
 - allow.new.levels:
 
@@ -95,10 +97,9 @@ predict_merMod(
 
 ## Details
 
-The developers of lme4 omit an `se.fit` argument for a reason, which is
-that it's not perfectly clear how best to estimate the variance for
-these models. This solution is a logical one, but perhaps not perfect.
-Bayesian models are one way to do better.
+The non-bootstrap calculation treats the estimated variance components
+as known. Variances are combined on the link scale before applying the
+delta method for response-scale standard errors.
 
 The method used here is based on the one described here:
 <http://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions>
